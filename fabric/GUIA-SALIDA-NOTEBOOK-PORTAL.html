@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Guía salida notebook — Portal Fabric</title>
+  <style>
+    @page { margin: 2cm; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      color: #0f172a;
+      line-height: 1.55;
+      font-size: 11pt;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    h1 { color: #0E6E38; font-size: 22pt; border-bottom: 3px solid #0E6E38; padding-bottom: 8px; }
+    h2 { color: #0E6E38; font-size: 15pt; margin-top: 28px; }
+    h3 { font-size: 12pt; margin-top: 18px; }
+    code, pre { font-family: Menlo, Monaco, Consolas, monospace; font-size: 9pt; }
+    pre {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 10pt; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+    th { background: #f0fdf4; color: #0E6E38; }
+    blockquote {
+      margin: 12px 0;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-left: 4px solid #0E6E38;
+      color: #334155;
+    }
+    hr { border: none; border-top: 1px solid #e2e8f0; margin: 24px 0; }
+    ul { padding-left: 20px; }
+    .meta { color: #64748b; font-size: 10pt; margin-bottom: 24px; }
+    .footer { margin-top: 40px; font-size: 9pt; color: #94a3b8; text-align: center; }
+  </style>
+</head>
+<body>
+<h1>Guía para ingeniería: salida de pipelines hacia el portal Fabric</h1>
+<p class="meta"><strong>Proyecto:</strong> fabric-pipeline-ui (Portal Saturnia)<br>
+<strong>Audiencia:</strong> Ingeniería de datos / Fabric<br>
+<strong>Objetivo:</strong> Que al terminar un pipeline el portal web muestre un resumen (tabla de clientes, totales, etc.)</p>
+
+<hr>
+
+<h2>1. Contexto</h2>
+<p>El portal web lanza pipelines de Microsoft Fabric y, cuando terminan en estado <strong>Completed</strong>, intenta leer un <strong>resumen estructurado</strong> para mostrarlo en pantalla.</p>
+<p>El portal <strong>no lee</strong> los <code>print()</code> del notebook ni los logs del pipeline.<br>
+Lo que necesita es el campo <strong><code>exitValue</code></strong> del notebook, generado con:</p>
+<pre>import json
+
+mssparkutils.notebook.exit(json.dumps({...}))</pre>
+
+<table>
+  <thead><tr><th>Situación</th><th>Qué ve el usuario en el portal</th></tr></thead>
+  <tbody>
+    <tr><td>Pipeline OK + exitValue con JSON válido</td><td>Tabla <strong>Clientes procesados</strong> con detalle</td></tr>
+    <tr><td>Pipeline OK pero sin exitValue</td><td>Mensaje: el portal no pudo leer el exitValue del notebook</td></tr>
+    <tr><td>Pipeline fallido</td><td>Mensaje de error con Job ID</td></tr>
+  </tbody>
+</table>
+
+<h2>2. Pipelines que sí usan notebook</h2>
+<p>Al final del notebook (última celda), después de toda la lógica de negocio:</p>
+<pre>import json
+
+resumen = imprimir_clientes_resumen()  # lista de diccionarios
+
+mssparkutils.notebook.exit(json.dumps({
+    "total": len(resumen),
+    "clientes": resumen,
+}, ensure_ascii=False, default=str))</pre>
+
+<h3>Reglas importantes</h3>
+<ul>
+  <li>Solo debe haber <strong>un</strong> <code>mssparkutils.notebook.exit()</code> al final del notebook.</li>
+  <li>El contenido debe ser <strong>JSON válido</strong> (texto).</li>
+  <li>Usar <code>ensure_ascii=False</code> si hay acentos o caracteres especiales.</li>
+  <li>Usar <code>default=str</code> si hay fechas, decimales u otros tipos no serializables.</li>
+</ul>
+
+<h3>Ejemplo: imprimir_clientes_resumen()</h3>
+<pre>def imprimir_clientes_resumen():
+    return [
+        {
+            "cliente": "Cliente A",
+            "rfc": "AAA010101AAA",
+            "rpu": "111",
+            "subtotal": 1000.0,
+        },
+        {
+            "cliente": "Cliente B",
+            "rfc": "BBB020202BBB",
+            "rpu": "222",
+            "subtotal": 2500.0,
+        },
+    ]</pre>
+
+<p>Desde un DataFrame de Spark:</p>
+<pre>def imprimir_clientes_resumen():
+    df = spark.sql("SELECT cliente, rfc, rpu, subtotal FROM mi_tabla_resumen")
+    return [row.asDict() for row in df.collect()]</pre>
+
+<h2>3. Formato JSON esperado por el portal</h2>
+<table>
+  <thead><tr><th>Campo</th><th>Tipo</th><th>Obligatorio</th><th>Descripción</th></tr></thead>
+  <tbody>
+    <tr><td><code>total</code></td><td>número</td><td>recomendado</td><td>Cantidad total de registros</td></tr>
+    <tr><td><code>clientes</code></td><td>lista</td><td>sí*</td><td>Detalle por cliente</td></tr>
+  </tbody>
+</table>
+<p><em>* El portal necesita al menos clientes con datos o un total mayor a cero.</em></p>
+
+<h3>Campos por cliente</h3>
+<table>
+  <thead><tr><th>Campo portal</th><th>Alternativas aceptadas</th></tr></thead>
+  <tbody>
+    <tr><td><code>cliente</code></td><td>Cliente, CLIENTE</td></tr>
+    <tr><td><code>rfc</code></td><td>RFC, Rfc</td></tr>
+    <tr><td><code>rpu</code></td><td>RPU, Rpu</td></tr>
+    <tr><td><code>subtotal</code></td><td>Subtotal, SubTotal, SUBTOTAL</td></tr>
+  </tbody>
+</table>
+
+<h3>Ejemplo de exitValue</h3>
+<pre>{
+  "total": 2,
+  "clientes": [
+    {"cliente": "Cliente A", "rfc": "AAA010101AAA", "rpu": "111", "subtotal": 1000.0},
+    {"cliente": "Cliente B", "rfc": "BBB020202BBB", "rpu": "222", "subtotal": 2500.0}
+  ]
+}</pre>
+
+<h2>4. Pipelines que no usan notebook</h2>
+<p>Hoy el portal <strong>solo</strong> puede mostrar el resumen tabular si existe un notebook que devuelva <code>exitValue</code> con el JSON descrito arriba.</p>
+<p>Si el pipeline es solo Copy Data, Stored Procedure, Script SQL u otras actividades sin notebook, el portal mostrará <strong>Completado</strong> y el <strong>Job ID</strong>, pero <strong>no</strong> la tabla de clientes.</p>
+
+<h3>Solución recomendada: notebook al final</h3>
+<pre>[Copy Data] → [Transformación / SP] → [Notebook "Resumen portal"]</pre>
+
+<pre>import json
+
+df = spark.sql("""
+    SELECT cliente, rfc, rpu, subtotal
+    FROM prefactura.resumen_ejecucion
+""")
+
+resumen = [row.asDict() for row in df.collect()]
+
+mssparkutils.notebook.exit(json.dumps({
+    "total": len(resumen),
+    "clientes": resumen,
+}, ensure_ascii=False, default=str))</pre>
+
+<h2>5. Cómo probar</h2>
+<h3>En Microsoft Fabric</h3>
+<ol>
+  <li>Ejecutar el pipeline.</li>
+  <li>Monitoring hub → corrida → actividad Notebook → Output / exitValue.</li>
+  <li>Confirmar JSON con <code>total</code> y <code>clientes</code>.</li>
+</ol>
+<h3>Desde el portal</h3>
+<ol>
+  <li>Dashboard → Ejecutar en la tarjeta del pipeline.</li>
+  <li>Esperar <strong>Completado</strong>.</li>
+  <li>Verificar tabla <strong>Clientes procesados</strong>.</li>
+</ol>
+
+<h2>6. Pipelines del portal (referencia)</h2>
+<table>
+  <thead><tr><th>Botón en el portal</th><th>ID del pipeline en Fabric</th></tr></thead>
+  <tbody>
+    <tr><td>Actualizar Info Prefactura</td><td><code>a55406d5-17d1-4470-b89f-628ac11a018c</code></td></tr>
+    <tr><td>Facturacion Pruebas</td><td><code>91049edc-df09-48cb-afda-51eaaa8fab4f</code></td></tr>
+    <tr><td>Timbrar facturas de Prueba</td><td><code>5e38696e-6fd4-40fe-8715-96aee9071da5</code></td></tr>
+  </tbody>
+</table>
+
+<h2>7. Referencia en el repositorio</h2>
+<table>
+  <thead><tr><th>Archivo</th><th>Contenido</th></tr></thead>
+  <tbody>
+    <tr><td><code>fabric/notebook-pruebas.py</code></td><td>Ejemplo de notebook</td></tr>
+    <tr><td><code>src/lib/fabric-pipeline-output.ts</code></td><td>Lectura y parseo del exitValue</td></tr>
+    <tr><td><code>src/components/PipelineRunner.tsx</code></td><td>UI de la tabla de clientes</td></tr>
+  </tbody>
+</table>
+
+<h2>8. Resumen ejecutivo</h2>
+<blockquote>
+Para que el portal muestre el resumen al terminar un pipeline, alguna actividad del pipeline debe ser un <strong>notebook</strong> que finalice con <code>mssparkutils.notebook.exit(JSON)</code>, donde el JSON incluya <strong>total</strong> y <strong>clientes</strong> (lista de dicts con cliente, rfc, rpu, subtotal). Si el pipeline hoy no tiene notebook, agregar uno al final que lea el resultado de los pasos anteriores y devuelva ese JSON.
+</blockquote>
+
+<p class="footer">Documento para el equipo de ingeniería — Portal Fabric Pipeline UI</p>
+</body>
+</html>
