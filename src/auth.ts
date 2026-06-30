@@ -5,11 +5,13 @@ import type { Provider } from "next-auth/providers"
 import { PrismaAdapter } from "@auth/prisma-adapter"
 import { prisma } from "./lib/prisma"
 
+const tenantId = process.env.AZURE_TENANT_ID || "common";
+
 const providers: Provider[] = [
   AzureADProvider({
     clientId: process.env.AZURE_CLIENT_ID || "dummy-client-id",
     clientSecret: process.env.AZURE_CLIENT_SECRET || "dummy-client-secret",
-    tenantId: process.env.AZURE_TENANT_ID || "dummy-tenant-id",
+    issuer: `https://login.microsoftonline.com/${tenantId}/v2.0`,
   }),
 ];
 

@@ -107,7 +107,6 @@ export async function GET(request: Request) {
             : undefined,
           activityName,
           notebookItemId,
-          pipelineItemId: resolvePipelineId(pipelineKey) ?? undefined,
         }
       );
 

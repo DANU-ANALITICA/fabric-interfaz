@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
       // Save the mock run to the database as InProgress
       await savePipelineRun({
-        userId: userId,
+        user: { connect: { id: userId } },
         jobId: mockJobId,
         status: "InProgress",
         ...pipelineDbFields(parameters),
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     } catch (tokenErr: any) {
       // Record the execution failure immediately in the database
       await savePipelineRun({
-        userId: userId,
+        user: { connect: { id: userId } },
         status: "Failed",
         ...pipelineDbFields(parameters),
         errorMsg: tokenErr.message || "Failed to obtain Azure AD access token",
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     } catch (fetchErr: any) {
       // Record connection failure in the database
       await savePipelineRun({
-        userId: userId,
+        user: { connect: { id: userId } },
         status: "Failed",
         ...pipelineDbFields(parameters),
         errorMsg: fetchErr.message || "Failed to reach Microsoft Fabric API endpoint",
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
 
       // Record API authorization or workspace permission failure in the database
       await savePipelineRun({
-        userId: userId,
+        user: { connect: { id: userId } },
         status: "Failed",
         ...pipelineDbFields(parameters),
         errorMsg: cleanErrorMessage,
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
 
     // Save successful start of real execution in database
     await savePipelineRun({
-      userId: userId,
+      user: { connect: { id: userId } },
       jobId: jobId,
       status: "InProgress",
       ...pipelineDbFields(parameters),

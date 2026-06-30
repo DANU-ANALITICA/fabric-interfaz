@@ -13,6 +13,26 @@ Abre http://localhost:3000 (historial: http://localhost:3000/history).
 
 Copia `.env.local.example` a `.env` y completa las credenciales de Azure/Fabric antes de ejecutar pipelines reales.
 
+### Crear el `.env` en Windows (PowerShell)
+
+El archivo `.env` **no viene en GitHub** (por seguridad). En la PC servidor, abre PowerShell y ejecuta **un comando por línea**:
+
+```powershell
+cd C:\Users\Saturnia\Desktop\fabric-interfaz
+```
+
+```powershell
+copy .env.local.example .env
+```
+
+```powershell
+notepad .env
+```
+
+> Ajusta la ruta del `cd` si la carpeta está en otro sitio o tiene otro nombre (por ejemplo `interfaz`). En Windows la carpeta del escritorio suele ser `Desktop`, aunque en pantalla diga **Escritorio**.
+
+En el Bloc de notas, completa `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` y los IDs de Fabric. Guarda y cierra.
+
 ---
 
 ## Botones del dashboard: qué pipeline ejecuta cada uno
