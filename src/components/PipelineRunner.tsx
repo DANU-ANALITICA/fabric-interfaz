@@ -351,13 +351,17 @@ function PipelineCard({
   const [hydrated, setHydrated] = useState(false);
   const [showTimbradoDialog, setShowTimbradoDialog] = useState(false);
 
+  const [isLaunching, setIsLaunching] = useState(false);
+
   const router = useRouter();
   const isRunning = status === "InProgress";
   const requiresTimbradoConfirmation = pipelineKey === "secondary";
+  const isBusy = isRunning || isLaunching;
 
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const elapsedRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startedAtRef = useRef<number | null>(null);
+  const runLockRef = useRef(false);
 
   const stopPolling = useCallback(() => {
     if (pollRef.current) clearInterval(pollRef.current);
@@ -367,6 +371,12 @@ function PipelineCard({
   }, []);
 
   useEffect(() => () => stopPolling(), [stopPolling]);
+
+  useEffect(() => {
+    if (status !== "InProgress") {
+      runLockRef.current = false;
+    }
+  }, [status]);
 
   useEffect(() => {
     const saved = loadPipelineSessionState(pipelineKey);
@@ -492,6 +502,10 @@ function PipelineCard({
   }, [hydrated, status, jobId, pollStatus]);
 
   const handleRun = async () => {
+    if (runLockRef.current || isRunning || isLaunching) return;
+    runLockRef.current = true;
+    setIsLaunching(true);
+
     stopPolling();
     setStatus("InProgress");
     setErrorMsg(null);
@@ -514,15 +528,19 @@ function PipelineCard({
       }
 
       setJobId(data.jobId);
-      pollStatus(data.jobId);
     } catch (err: unknown) {
+      runLockRef.current = false;
+      setIsLaunching(false);
       setStatus("Failed");
       setErrorMsg(err instanceof Error ? err.message : "Error desconocido");
+    } finally {
+      setIsLaunching(false);
     }
   };
 
   const handleExecuteClick = () => {
-    if (requiresTimbradoConfirmation && !isRunning) {
+    if (isBusy) return;
+    if (requiresTimbradoConfirmation && !isBusy) {
       setShowTimbradoDialog(true);
       return;
     }
@@ -530,6 +548,7 @@ function PipelineCard({
   };
 
   const handleTimbradoConfirm = () => {
+    if (isBusy) return;
     setShowTimbradoDialog(false);
     void handleRun();
   };
@@ -572,7 +591,7 @@ function PipelineCard({
         <button
           type="button"
           onClick={handleExecuteClick}
-          disabled={isRunning}
+          disabled={isBusy}
           style={{
             width: "100%",
             padding: "12px 16px",
@@ -580,18 +599,18 @@ function PipelineCard({
             fontWeight: 600,
             borderRadius: "var(--radius-md)",
             border: "2px solid var(--color-primary-green)",
-            backgroundColor: isRunning
+            backgroundColor: isBusy
               ? "var(--color-bg-base)"
               : "var(--color-bg-surface)",
             color: "var(--color-primary-green)",
-            cursor: isRunning ? "not-allowed" : "pointer",
+            cursor: isBusy ? "not-allowed" : "pointer",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             gap: "10px",
           }}
         >
-          {isRunning ? (
+          {isBusy ? (
             <>
               <Loader2 className="animate-spin" size={20} />
               Ejecutando...
