@@ -26,6 +26,7 @@ type ClienteResumen = {
 
 const POLL_INTERVAL_MS = 4000;
 const POLL_TIMEOUT_MS = 20 * 60 * 1000;
+const POLL_ERROR_FAIL_THRESHOLD = 12;
 
 function formatElapsed(seconds: number) {
   const m = Math.floor(seconds / 60);
@@ -170,12 +171,14 @@ function StatusPanel({
   elapsedSec,
   jobId,
   errorMsg,
+  statusHint,
 }: {
   status: JobStatus;
   fabricStatus: string | null;
   elapsedSec: number;
   jobId: string | null;
   errorMsg: string | null;
+  statusHint: string | null;
 }) {
   if (status === "NotStarted") return null;
 
@@ -211,12 +214,17 @@ function StatusPanel({
             {fabricStatus && ` · Estado Fabric: ${fabricStatus}`}
           </span>
         )}
+        {isRunning && statusHint && (
+          <span style={{ fontSize: "0.85rem", color: "var(--color-warning)", marginTop: "4px" }}>
+            {statusHint}
+          </span>
+        )}
         {jobId && (
           <span style={{ fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>
             Job ID: {jobId}
           </span>
         )}
-        {errorMsg && (
+        {errorMsg && status === "Failed" && (
           <span style={{ fontSize: "0.85rem", color: "var(--color-error)", marginTop: "4px" }}>
             {errorMsg}
           </span>
@@ -350,6 +358,7 @@ function PipelineCard({
   const [outputError, setOutputError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [showTimbradoDialog, setShowTimbradoDialog] = useState(false);
+  const [statusHint, setStatusHint] = useState<string | null>(null);
 
   const [isLaunching, setIsLaunching] = useState(false);
 
@@ -362,6 +371,7 @@ function PipelineCard({
   const elapsedRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const startedAtRef = useRef<number | null>(null);
   const runLockRef = useRef(false);
+  const pollErrorCountRef = useRef(0);
 
   const stopPolling = useCallback(() => {
     if (pollRef.current) clearInterval(pollRef.current);
@@ -432,6 +442,9 @@ function PipelineCard({
   const pollStatus = useCallback(
     (currentJobId: string, resumeStartedAt?: number) => {
       stopPolling();
+      pollErrorCountRef.current = 0;
+      setStatusHint(null);
+
       const jobStartedAt = resumeStartedAt ?? Date.now();
       startedAtRef.current = jobStartedAt;
       setStartedAt(jobStartedAt);
@@ -448,17 +461,41 @@ function PipelineCard({
           );
           const data = await res.json();
 
-          if (data.error && !data.status) {
-            setStatus("Failed");
-            setErrorMsg(data.error);
-            stopPolling();
+          const fabricStatusValue = data.status as string | undefined;
+          const transientError =
+            (!res.ok || (data.error && !fabricStatusValue)) &&
+            fabricStatusValue !== "Failed" &&
+            fabricStatusValue !== "Cancelled" &&
+            fabricStatusValue !== "Completed";
+
+          if (transientError) {
+            pollErrorCountRef.current += 1;
+            setStatus("InProgress");
+            setErrorMsg(null);
+            setStatusHint(
+              "Consultando Fabric… si el pipeline sigue en el monitor, ignora este aviso."
+            );
+
+            if (pollErrorCountRef.current >= POLL_ERROR_FAIL_THRESHOLD) {
+              setStatus("Failed");
+              setStatusHint(null);
+              setErrorMsg(
+                data.error ||
+                  "No se pudo confirmar el estado con Fabric. Revisa el Monitoring hub."
+              );
+              stopPolling();
+            }
             return;
           }
 
-          if (data.status) setFabricStatus(data.status);
+          pollErrorCountRef.current = 0;
+          setStatusHint(null);
 
-          if (data.status === "Completed") {
+          if (fabricStatusValue) setFabricStatus(fabricStatusValue);
+
+          if (fabricStatusValue === "Completed") {
             setStatus("Completed");
+            setErrorMsg(null);
             if (data.pipelineOutput) {
               setClientes(data.pipelineOutput.clientes);
               setTotal(data.pipelineOutput.total);
@@ -468,23 +505,40 @@ function PipelineCard({
               setOutputError(data.pipelineOutputError);
             }
             stopPolling();
-          } else if (data.status === "Failed" || data.status === "Cancelled") {
+          } else if (
+            fabricStatusValue === "Failed" ||
+            fabricStatusValue === "Cancelled"
+          ) {
             setStatus("Failed");
             setErrorMsg(
               data.error ||
                 data.details?.failureReason?.message ||
-                "La ejecución falló en Fabric."
+                (fabricStatusValue === "Cancelled"
+                  ? "La ejecución fue cancelada en Fabric."
+                  : "La ejecución falló en Fabric.")
             );
             stopPolling();
-          } else if (Date.now() - jobStartedAt > POLL_TIMEOUT_MS) {
-            setStatus("Failed");
-            setErrorMsg(
-              `Tiempo de espera agotado. Estado: "${data.status ?? "desconocido"}". Revisa el monitor de Fabric.`
-            );
-            stopPolling();
+          } else {
+            setStatus("InProgress");
+            setErrorMsg(null);
+            if (Date.now() - jobStartedAt > POLL_TIMEOUT_MS) {
+              setStatus("Failed");
+              setErrorMsg(
+                `Tiempo de espera agotado. Estado: "${fabricStatusValue ?? "desconocido"}". Revisa el monitor de Fabric.`
+              );
+              stopPolling();
+            }
           }
         } catch {
-          /* reintenta */
+          pollErrorCountRef.current += 1;
+          setStatus("InProgress");
+          setStatusHint("Reintentando conexión con el portal…");
+          if (pollErrorCountRef.current >= POLL_ERROR_FAIL_THRESHOLD) {
+            setStatus("Failed");
+            setStatusHint(null);
+            setErrorMsg("No se pudo consultar el estado del pipeline.");
+            stopPolling();
+          }
         }
       };
 
@@ -495,11 +549,41 @@ function PipelineCard({
   );
 
   useEffect(() => {
-    if (!hydrated) return;
-    if (status === "InProgress" && jobId && !pollRef.current) {
+    if (!hydrated || !jobId || pollRef.current) return;
+
+    const started = startedAtRef.current ?? startedAt ?? Date.now();
+    const isRecent = Date.now() - started < POLL_TIMEOUT_MS;
+
+    if (status === "InProgress") {
+      pollStatus(jobId, startedAtRef.current ?? undefined);
+      return;
+    }
+
+    if (status === "Failed" && isRecent) {
+      setStatus("InProgress");
+      setErrorMsg(null);
       pollStatus(jobId, startedAtRef.current ?? undefined);
     }
-  }, [hydrated, status, jobId, pollStatus]);
+  }, [hydrated, status, jobId, startedAt, pollStatus]);
+
+  const clearResult = useCallback(() => {
+    stopPolling();
+    runLockRef.current = false;
+    pollErrorCountRef.current = 0;
+    setStatus("NotStarted");
+    setJobId(null);
+    setErrorMsg(null);
+    setFabricStatus(null);
+    setStatusHint(null);
+    setElapsedSec(0);
+    setStartedAt(null);
+    startedAtRef.current = null;
+    setClientes([]);
+    setTotal(0);
+    setActivityName(null);
+    setOutputError(null);
+    clearPipelineSessionState(pipelineKey);
+  }, [pipelineKey, stopPolling]);
 
   const handleRun = async () => {
     if (runLockRef.current || isRunning || isLaunching) return;
@@ -507,6 +591,8 @@ function PipelineCard({
     setIsLaunching(true);
 
     stopPolling();
+    pollErrorCountRef.current = 0;
+    setStatusHint(null);
     setStatus("InProgress");
     setErrorMsg(null);
     setJobId(null);
@@ -528,6 +614,7 @@ function PipelineCard({
       }
 
       setJobId(data.jobId);
+      pollStatus(data.jobId);
     } catch (err: unknown) {
       runLockRef.current = false;
       setIsLaunching(false);
@@ -629,7 +716,28 @@ function PipelineCard({
           elapsedSec={elapsedSec}
           jobId={jobId}
           errorMsg={errorMsg}
+          statusHint={statusHint}
         />
+
+        {status !== "NotStarted" && !isBusy && (
+          <button
+            type="button"
+            onClick={clearResult}
+            style={{
+              alignSelf: "flex-start",
+              padding: "6px 12px",
+              fontSize: "0.85rem",
+              fontWeight: 500,
+              borderRadius: "var(--radius-md)",
+              border: "1px solid var(--color-border)",
+              backgroundColor: "var(--color-bg-surface)",
+              color: "var(--color-text-secondary)",
+              cursor: "pointer",
+            }}
+          >
+            Limpiar resultado
+          </button>
+        )}
 
         {status === "Completed" && outputError && clientes.length === 0 && (
           <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--color-warning)" }}>

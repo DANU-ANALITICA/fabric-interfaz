@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Abre http://localhost:3000 (historial: http://localhost:3000/history).
+Abre [http://localhost:3000](http://localhost:3000) (historial: [http://localhost:3000/history](http://localhost:3000/history)).
 
 Copia `.env.local.example` a `.env` y completa las credenciales de Azure/Fabric antes de ejecutar pipelines reales.
 
@@ -37,31 +37,31 @@ En el Bloc de notas, completa `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIEN
 
 ## Botones del dashboard: qué pipeline ejecuta cada uno
 
-En la página principal (`/`) hay **tres tarjetas**. Cada una tiene su propio botón **Ejecutar**. El botón dispara un pipeline distinto según la tarjeta:
+En la página principal (`/`) hay **tres tarjetas** (Botón 1, 2 y 3). Cada una tiene su botón **Ejecutar**:
 
-| Orden en pantalla | Título en la UI | Botón | ID del pipeline en Fabric | Variable en `.env` | Clave interna |
-|---|---|---|---|---|---|
-| 1ª tarjeta | **Actualizar Info Prefactura** | Ejecutar | `a55406d5-17d1-4470-b89f-628ac11a018c` | `FABRIC_PIPELINE_ID_3` | `prefactura` |
-| 2ª tarjeta | **Facturacion Pruebas** | Ejecutar | `91049edc-df09-48cb-afda-51eaaa8fab4f` | `FABRIC_PIPELINE_ID` | `primary` |
-| 3ª tarjeta | **Timbrar facturas de Prueba** | Ejecutar | `5e38696e-6fd4-40fe-8715-96aee9071da5` | `FABRIC_PIPELINE_ID_2` | `secondary` |
 
-> Los IDs anteriores son los configurados actualmente en `.env`. Si cambias esas variables, actualiza también esta tabla.
+| Botón       | Tarjeta                     | Título en la UI                | Variable en `.env`     | Pipeline ID en Fabric                  |
+| ----------- | --------------------------- | ------------------------------ | ---------------------- | -------------------------------------- |
+| **Botón 1** | Tarjeta 1 — Prefactura      | **Actualizar Info Prefactura** | `FABRIC_PIPELINE_ID_1` | `a55406d5-17d1-4470-b89f-628ac11a018c` |
+| **Botón 2** | Tarjeta 2 — Factura pruebas | **Facturacion Pruebas**        | `FABRIC_PIPELINE_ID_2` | `91049edc-df09-48cb-afda-51eaaa8fab4f` |
+| **Botón 3** | Tarjeta 3 — Timbrado        | **Timbrar Facturas**           | `FABRIC_PIPELINE_ID_3` | `d61ccfa5-77a0-49af-8eba-2a1b8cf821bc` |
+
 
 ### Qué hace cada uno (según la interfaz)
 
-| Tarjeta | Descripción mostrada en pantalla |
-|---|---|
-| **Actualizar Info Prefactura** | Ejecuta el pipeline para actualizar la información de prefactura. |
-| **Facturacion Pruebas** | Ejecuta el pipeline para generar facturas de pruebas. |
-| **Timbrar facturas de Prueba** | Ejecuta el pipeline de prueba de la interfaz en Fabric. |
+
+| Botón | Tarjeta         | Descripción                                                       |
+| ----- | --------------- | ----------------------------------------------------------------- |
+| 1     | Prefactura      | Ejecuta el pipeline para actualizar la información de prefactura. |
+| 2     | Factura pruebas | Ejecuta el pipeline para generar facturas de pruebas.             |
+| 3     | Timbrado        | Ejecuta el pipeline de timbrado en Fabric.                        |
+
 
 ### Cómo saber cuál es cuál en Fabric
 
-Los nombres visibles en la UI son etiquetas del portal. El pipeline real que se lanza lo define el **ID de Fabric** en tu `.env`:
-
-- `FABRIC_PIPELINE_ID_3` (`a55406d5-17d1-4470-b89f-628ac11a018c`) → **Actualizar Info Prefactura**
-- `FABRIC_PIPELINE_ID` (`91049edc-df09-48cb-afda-51eaaa8fab4f`) → **Facturacion Pruebas**
-- `FABRIC_PIPELINE_ID_2` (`5e38696e-6fd4-40fe-8715-96aee9071da5`) → **Timbrar facturas de Prueba**
+- **Botón 1** → `FABRIC_PIPELINE_ID_1` → `a55406d5-17d1-4470-b89f-628ac11a018c`
+- **Botón 2** → `FABRIC_PIPELINE_ID_2` → `91049edc-df09-48cb-afda-51eaaa8fab4f`
+- **Botón 3** → `FABRIC_PIPELINE_ID_3` → `d61ccfa5-77a0-49af-8eba-2a1b8cf821bc`
 
 Para ver el nombre del pipeline en Microsoft Fabric: entra al workspace (`FABRIC_WORKSPACE_ID`) y busca el item con ese GUID.
 
@@ -78,5 +78,6 @@ Edita el array `PIPELINE_DEFINITIONS` en `src/lib/fabric-pipelines.ts`. Ahí est
 
 ### Guía para ingeniería (notebooks y resumen en portal)
 
-- Markdown: [`fabric/GUIA-SALIDA-NOTEBOOK-PORTAL.md`](fabric/GUIA-SALIDA-NOTEBOOK-PORTAL.md)
-- PDF para compartir: [`fabric/GUIA-SALIDA-NOTEBOOK-PORTAL.pdf`](fabric/GUIA-SALIDA-NOTEBOOK-PORTAL.pdf)
+- Markdown: `[fabric/GUIA-SALIDA-NOTEBOOK-PORTAL.md](fabric/GUIA-SALIDA-NOTEBOOK-PORTAL.md)`
+- PDF para compartir: `[fabric/GUIA-SALIDA-NOTEBOOK-PORTAL.pdf](fabric/GUIA-SALIDA-NOTEBOOK-PORTAL.pdf)`
+

@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     if (!workspaceId || !pipelineId) {
       return NextResponse.json(
         {
-          error: `Falta ${definition?.envVar ?? "FABRIC_PIPELINE_ID"} en .env. Reinicia npm run dev.`,
+          error: `Falta ${definition?.envVar ?? "FABRIC_PIPELINE_ID_1"} en .env. Reinicia npm run dev.`,
         },
         { status: 500 }
       );

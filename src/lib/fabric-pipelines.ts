@@ -5,7 +5,7 @@ export type PipelineDefinition = {
   title: string;
   description: string;
   envVar:
-    | "FABRIC_PIPELINE_ID"
+    | "FABRIC_PIPELINE_ID_1"
     | "FABRIC_PIPELINE_ID_2"
     | "FABRIC_PIPELINE_ID_3";
 };
@@ -15,19 +15,19 @@ export const PIPELINE_DEFINITIONS: PipelineDefinition[] = [
     key: "prefactura",
     title: "Actualizar Info Prefactura",
     description: "Ejecuta el pipeline para actualizar la información de prefactura.",
-    envVar: "FABRIC_PIPELINE_ID_3",
+    envVar: "FABRIC_PIPELINE_ID_1",
   },
   {
     key: "primary",
     title: "Facturacion Pruebas",
     description: "Ejecuta el pipeline para generar facturas de pruebas.",
-    envVar: "FABRIC_PIPELINE_ID",
+    envVar: "FABRIC_PIPELINE_ID_2",
   },
   {
     key: "secondary",
-    title: "Timbrar facturas de Prueba",
-    description: "Ejecuta el pipeline de prueba de la interfaz en Fabric.",
-    envVar: "FABRIC_PIPELINE_ID_2",
+    title: "Timbrar Facturas",
+    description: "Ejecuta el pipeline de timbrado en Fabric.",
+    envVar: "FABRIC_PIPELINE_ID_3",
   },
 ];
 

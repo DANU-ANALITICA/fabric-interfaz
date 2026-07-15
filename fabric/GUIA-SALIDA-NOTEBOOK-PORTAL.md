@@ -188,11 +188,11 @@ La tabla `prefactura.resumen_ejecucion` (o la que corresponda) la deben poblar l
 
 ## 6. Pipelines configurados en el portal (referencia)
 
-| Botón en el portal | ID del pipeline en Fabric |
-|---|---|
-| Actualizar Info Prefactura | `a55406d5-17d1-4470-b89f-628ac11a018c` |
-| Facturacion Pruebas | `91049edc-df09-48cb-afda-51eaaa8fab4f` |
-| Timbrar facturas de Prueba | `5e38696e-6fd4-40fe-8715-96aee9071da5` |
+| Botón | Tarjeta | Pipeline ID en Fabric |
+|---|---|---|
+| 1 — Prefactura | Actualizar Info Prefactura | `a55406d5-17d1-4470-b89f-628ac11a018c` |
+| 2 — Factura pruebas | Facturacion Pruebas | `91049edc-df09-48cb-afda-51eaaa8fab4f` |
+| 3 — Timbrado | Timbrar Facturas | `d61ccfa5-77a0-49af-8eba-2a1b8cf821bc` |
 
 Cada pipeline que deba mostrar resumen en el portal necesita cumplir esta guía en su notebook (propio o el de cierre al final).
 

@@ -66,6 +66,14 @@ export async function GET(request: Request) {
     });
 
     if (!response.ok) {
+      const dbRun = await prisma.pipelineRun.findFirst({ where: { jobId: jobId } });
+      if (dbRun && dbRun.status !== "Failed" && dbRun.status !== "Cancelled") {
+        return NextResponse.json({
+          status: dbRun.status,
+          transient: true,
+          warning: `Fabric API: ${response.statusText}`,
+        });
+      }
       throw new Error(`Fabric API Error: ${response.statusText}`);
     }
 
