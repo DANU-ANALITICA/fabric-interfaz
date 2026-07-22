@@ -393,9 +393,21 @@ function PipelineCard({
   useEffect(() => {
     const saved = loadPipelineSessionState(pipelineKey);
     if (saved && saved.status !== "NotStarted") {
-      setStatus(saved.status);
+      const fabricDone = saved.fabricStatus?.toLowerCase();
+      const recoveredStatus =
+        fabricDone === "failed" || fabricDone === "cancelled"
+          ? "Failed"
+          : fabricDone === "completed"
+            ? "Completed"
+            : saved.status;
+
+      setStatus(recoveredStatus);
       setJobId(saved.jobId);
-      setErrorMsg(saved.errorMsg);
+      setErrorMsg(
+        recoveredStatus === "Failed"
+          ? saved.errorMsg || "La ejecución falló en Fabric."
+          : saved.errorMsg
+      );
       setFabricStatus(saved.fabricStatus);
       setStartedAt(saved.startedAt);
       startedAtRef.current = saved.startedAt;
@@ -463,12 +475,15 @@ function PipelineCard({
           );
           const data = await res.json();
 
-          const fabricStatusValue = data.status as string | undefined;
+          const fabricStatusValue = (
+            typeof data.status === "string" ? data.status : undefined
+          ) as string | undefined;
+          const normalizedStatus = fabricStatusValue?.toLowerCase();
           const transientError =
             (!res.ok || (data.error && !fabricStatusValue)) &&
-            fabricStatusValue !== "Failed" &&
-            fabricStatusValue !== "Cancelled" &&
-            fabricStatusValue !== "Completed";
+            normalizedStatus !== "failed" &&
+            normalizedStatus !== "cancelled" &&
+            normalizedStatus !== "completed";
 
           if (transientError) {
             pollErrorCountRef.current += 1;
@@ -495,7 +510,7 @@ function PipelineCard({
 
           if (fabricStatusValue) setFabricStatus(fabricStatusValue);
 
-          if (fabricStatusValue === "Completed") {
+          if (normalizedStatus === "completed") {
             setStatus("Completed");
             setErrorMsg(null);
             if (data.pipelineOutput) {
@@ -508,14 +523,14 @@ function PipelineCard({
             }
             stopPolling();
           } else if (
-            fabricStatusValue === "Failed" ||
-            fabricStatusValue === "Cancelled"
+            normalizedStatus === "failed" ||
+            normalizedStatus === "cancelled"
           ) {
             setStatus("Failed");
             setErrorMsg(
               data.error ||
                 data.details?.failureReason?.message ||
-                (fabricStatusValue === "Cancelled"
+                (normalizedStatus === "cancelled"
                   ? "La ejecución fue cancelada en Fabric."
                   : "La ejecución falló en Fabric.")
             );
@@ -551,21 +566,12 @@ function PipelineCard({
   );
 
   useEffect(() => {
+    // Solo reanuda polling si quedó InProgress (p. ej. al recargar la página).
+    // NO reabrir Failed/Completed: eso hacía que un Failed real se quedara
+    // en "Ejecutando..." en bucle.
     if (!hydrated || !jobId || pollRef.current) return;
-
-    const started = startedAtRef.current ?? startedAt ?? Date.now();
-    const isRecent = Date.now() - started < POLL_TIMEOUT_MS;
-
-    if (status === "InProgress") {
-      pollStatus(jobId, startedAtRef.current ?? undefined);
-      return;
-    }
-
-    if (status === "Failed" && isRecent) {
-      setStatus("InProgress");
-      setErrorMsg(null);
-      pollStatus(jobId, startedAtRef.current ?? undefined);
-    }
+    if (status !== "InProgress") return;
+    pollStatus(jobId, startedAtRef.current ?? undefined);
   }, [hydrated, status, jobId, startedAt, pollStatus]);
 
   const clearResult = useCallback(() => {
@@ -721,7 +727,7 @@ function PipelineCard({
           statusHint={statusHint}
         />
 
-        {status !== "NotStarted" && !isBusy && (
+        {(status !== "NotStarted" || jobId) && (
           <button
             type="button"
             onClick={clearResult}
@@ -737,7 +743,7 @@ function PipelineCard({
               cursor: "pointer",
             }}
           >
-            Limpiar resultado
+            {isBusy ? "Detener / Limpiar" : "Limpiar resultado"}
           </button>
         )}
 
