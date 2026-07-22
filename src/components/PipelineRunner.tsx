@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, XCircle, Loader2, Workflow } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2, Workflow, ChevronDown } from "lucide-react";
 import {
+  COMPANY_SECTIONS,
   PIPELINE_DEFINITIONS,
+  PIPELINE_GROUPS,
   type PipelineKey,
 } from "@/lib/fabric-pipelines";
 import {
@@ -757,27 +759,164 @@ function PipelineCard({
   );
 }
 
-export default function PipelineRunner() {
+function PipelineGroupDropdown({
+  title,
+  pipelines,
+  defaultOpen = true,
+}: {
+  title: string;
+  pipelines: {
+    key: PipelineKey;
+    title: string;
+    description: string;
+  }[];
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {PIPELINE_DEFINITIONS.map((pipeline) => (
-        <div key={pipeline.key} style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-          <PipelineCard
-            pipelineKey={pipeline.key}
-            title={pipeline.title}
-            description={pipeline.description}
-          />
-          {pipeline.key === "prefactura" && (
-            <div
-              role="separator"
+    <div
+      style={{
+        border: "1px solid var(--color-border)",
+        borderRadius: "var(--radius-md)",
+        backgroundColor: "var(--color-bg-surface)",
+        overflow: "hidden",
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        style={{
+          width: "100%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "12px",
+          padding: "14px 16px",
+          border: "none",
+          background: "transparent",
+          cursor: "pointer",
+          textAlign: "left",
+        }}
+      >
+        <span
+          style={{
+            fontSize: "1.05rem",
+            fontWeight: 650,
+            color: "var(--color-text-primary)",
+          }}
+        >
+          {title}
+        </span>
+        <ChevronDown
+          size={20}
+          color="var(--color-text-secondary)"
+          style={{
+            flexShrink: 0,
+            transition: "transform 0.2s ease",
+            transform: open ? "rotate(180deg)" : "rotate(0deg)",
+          }}
+        />
+      </button>
+
+      {open && (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "16px",
+            padding: "0 16px 16px 16px",
+            borderTop: "1px solid var(--color-border)",
+            paddingTop: "16px",
+          }}
+        >
+          {pipelines.length === 0 ? (
+            <p
               style={{
-                borderTop: "2px solid var(--color-border)",
-                margin: "8px 0",
+                margin: 0,
+                fontSize: "0.9rem",
+                color: "var(--color-text-secondary)",
               }}
-            />
+            >
+              Aún no hay pipelines en este grupo.
+            </p>
+          ) : (
+            pipelines.map((pipeline) => (
+              <PipelineCard
+                key={pipeline.key}
+                pipelineKey={pipeline.key}
+                title={pipeline.title}
+                description={pipeline.description}
+              />
+            ))
           )}
         </div>
-      ))}
+      )}
+    </div>
+  );
+}
+
+export default function PipelineRunner() {
+  return (
+    <div
+      className="company-columns"
+      style={{
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        gap: "32px",
+        alignItems: "start",
+      }}
+    >
+      {COMPANY_SECTIONS.map((section) => {
+        const companyPipelines = PIPELINE_DEFINITIONS.filter(
+          (pipeline) => pipeline.company === section.key
+        );
+
+        return (
+          <section
+            key={section.key}
+            style={{ display: "flex", flexDirection: "column", gap: "20px" }}
+          >
+            <div
+              style={{
+                borderBottom: "2px solid var(--color-border)",
+                paddingBottom: "10px",
+              }}
+            >
+              <h2
+                style={{
+                  margin: 0,
+                  fontSize: "1.35rem",
+                  fontWeight: 700,
+                  color: "var(--color-primary-green)",
+                }}
+              >
+                {section.title}
+              </h2>
+            </div>
+
+            {PIPELINE_GROUPS.map((group) => {
+              const pipelines = companyPipelines
+                .filter((pipeline) => pipeline.group === group.key)
+                .sort((a, b) => a.order - b.order);
+
+              return (
+                <PipelineGroupDropdown
+                  key={`${section.key}-${group.key}`}
+                  title={group.title}
+                  defaultOpen={section.key === "suministro" && group.key === "facturas"}
+                  pipelines={pipelines.map((pipeline) => ({
+                    key: pipeline.key,
+                    title: pipeline.title,
+                    description: pipeline.description,
+                  }))}
+                />
+              );
+            })}
+          </section>
+        );
+      })}
     </div>
   );
 }

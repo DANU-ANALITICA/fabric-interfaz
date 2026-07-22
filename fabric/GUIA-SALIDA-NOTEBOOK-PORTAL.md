@@ -188,11 +188,21 @@ La tabla `prefactura.resumen_ejecucion` (o la que corresponda) la deben poblar l
 
 ## 6. Pipelines configurados en el portal (referencia)
 
-| Botón | Tarjeta | Pipeline ID en Fabric |
-|---|---|---|
-| 1 — Prefactura | Actualizar Info Prefactura | `a55406d5-17d1-4470-b89f-628ac11a018c` |
-| 2 — Factura pruebas | Facturacion Pruebas | `91049edc-df09-48cb-afda-51eaaa8fab4f` |
-| 3 — Timbrado | Timbrar Facturas | `d61ccfa5-77a0-49af-8eba-2a1b8cf821bc` |
+Lista maestra actualizada: **[MAPEO-PIPELINES.md](../MAPEO-PIPELINES.md)**
+
+| Botón | Empresa | Grupo | Tarjeta | Pipeline ID en Fabric |
+|---|---|---|---|---|
+| 1 | Suministro | General | Actualizar Info Prefactura | `a55406d5-17d1-4470-b89f-628ac11a018c` |
+| 2 | Suministro | General | Facturacion Pruebas | `91049edc-df09-48cb-afda-51eaaa8fab4f` |
+| 3 | Suministro | General | Timbrar Facturas | `d61ccfa5-77a0-49af-8eba-2a1b8cf821bc` |
+| 4 | Suministro | Complementos de pago | Complementos de Pago Suministro Prueba | `ba72213c-1b5c-483a-a1eb-cc4eab2d8b1a` |
+| 5 | Suministro | Complementos de pago | Complementos de Pago Suministro Produccion | `81a29006-0e8b-4293-b2e5-a8d2ef8c4d17` |
+| 6 | Suministro | Complementos de pago | Complementos de Pago Suministro Terceros Prueba | `9dbdd198-1107-420b-a8d3-4e4849814550` |
+| 7 | Suministro | Complementos de pago | Complementos de Pago Suministro Terceros Produccion | `ff43ee7b-ae79-4543-a8c9-dd7a7ab18844` |
+| 8 | Generación | Complementos de pago | Complementos de Pago Generacion Prueba | `94649124-70d8-4aa7-977e-8f076dc13717` |
+| 9 | Generación | Complementos de pago | Complementos de Pago Generacion Produccion | `573ef5bd-d873-4d8b-bc32-f6aaae130c74` |
+| 10 | Generación | Complementos de pago | Complementos de Pago Generacion Terceros Prueba | `15aa2ee1-ded5-43ac-9d2e-5f6f98ddfd34` |
+| 11 | Generación | Complementos de pago | Complementos de Pago Generacion Terceros Produccion | `a9a1a29b-81e2-411a-9d6f-a8778ad86add` |
 
 Cada pipeline que deba mostrar resumen en el portal necesita cumplir esta guía en su notebook (propio o el de cierre al final).
 

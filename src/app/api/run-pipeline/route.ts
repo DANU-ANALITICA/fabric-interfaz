@@ -3,24 +3,17 @@ import { getFabricToken, parseFabricJobId } from "@/lib/fabric-auth";
 import { buildRunDataPipelinePayload } from "@/lib/fabric-pipeline-payload";
 import {
   PIPELINE_DEFINITIONS,
+  isPipelineKey,
   pipelineMarker,
   resolvePipelineId,
-  type PipelineKey,
 } from "@/lib/fabric-pipelines";
 import { ensurePortalUser } from "@/lib/portal-user";
 import { savePipelineRun } from "@/lib/pipeline-run-db";
 
-function parsePipelineKey(value: unknown): PipelineKey | null {
-  if (value === "primary" || value === "secondary" || value === "prefactura") {
-    return value;
-  }
-  return null;
-}
-
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
-    const pipelineKey = parsePipelineKey(body.pipelineKey) ?? "primary";
+    const pipelineKey = isPipelineKey(body.pipelineKey) ? body.pipelineKey : "primary";
     const definition = PIPELINE_DEFINITIONS.find((p) => p.key === pipelineKey);
 
     await ensurePortalUser();

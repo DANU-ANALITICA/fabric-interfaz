@@ -2,20 +2,15 @@ import { NextResponse } from 'next/server';
 import { prisma } from "@/lib/prisma";
 import { getFabricToken } from "@/lib/fabric-auth";
 import { fetchPipelineNotebookOutput } from "@/lib/fabric-pipeline-output";
-import { resolvePipelineId, type PipelineKey } from "@/lib/fabric-pipelines";
-
-function parsePipelineKey(value: string | null): PipelineKey {
-  if (value === "secondary") return "secondary";
-  if (value === "prefactura") return "prefactura";
-  return "primary";
-}
+import { resolvePipelineId, isPipelineKey } from "@/lib/fabric-pipelines";
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const jobId = searchParams.get('jobId');
     const itemType = searchParams.get('itemType') ?? 'notebook';
-    const pipelineKey = parsePipelineKey(searchParams.get('pipelineKey'));
+    const rawKey = searchParams.get('pipelineKey');
+    const pipelineKey = isPipelineKey(rawKey) ? rawKey : "primary";
 
     if (!jobId) {
       return NextResponse.json({ error: 'Job ID missing' }, { status: 400 });
