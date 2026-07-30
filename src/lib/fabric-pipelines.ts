@@ -16,7 +16,9 @@ export type PipelineKey =
   | "comp_pago_gen_prueba"
   | "comp_pago_gen_prod"
   | "comp_pago_gen_ter_prueba"
-  | "comp_pago_gen_ter_prod";
+  | "comp_pago_gen_ter_prod"
+  | "fact_gen_prueba"
+  | "fact_gen_prod";
 
 export type CompanyKey = "suministro" | "generacion";
 
@@ -34,7 +36,9 @@ export type PipelineEnvVar =
   | "FABRIC_PIPELINE_ID_8"
   | "FABRIC_PIPELINE_ID_9"
   | "FABRIC_PIPELINE_ID_10"
-  | "FABRIC_PIPELINE_ID_11";
+  | "FABRIC_PIPELINE_ID_11"
+  | "FABRIC_PIPELINE_ID_12"
+  | "FABRIC_PIPELINE_ID_13";
 
 export type PipelineDefinition = {
   /** Orden visual dentro de la sección de la empresa (1, 2, 3…). */
@@ -130,6 +134,25 @@ export const PIPELINE_DEFINITIONS: PipelineDefinition[] = [
     title: "Complementos de Pago Suministro Terceros Produccion",
     description: "Ejecuta el pipeline de producción de complementos de pago a terceros (Suministro).",
     envVar: "FABRIC_PIPELINE_ID_7",
+  },
+  // --- Generación / Facturas ---
+  {
+    order: 12,
+    key: "fact_gen_prueba",
+    company: "generacion",
+    group: "facturas",
+    title: "Facturación Prueba",
+    description: "Ejecuta el pipeline de facturación de prueba (Generación).",
+    envVar: "FABRIC_PIPELINE_ID_12",
+  },
+  {
+    order: 13,
+    key: "fact_gen_prod",
+    company: "generacion",
+    group: "facturas",
+    title: "Facturación Producción",
+    description: "Ejecuta el pipeline de facturación de producción (Generación).",
+    envVar: "FABRIC_PIPELINE_ID_13",
   },
   // --- Generación / Complementos de pago ---
   {

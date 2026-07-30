@@ -46,7 +46,9 @@ Usamos números corridos (un botón = una variable = un GUID):
 | 9 | `FABRIC_PIPELINE_ID_9` | Generación | Complementos de pago |
 | 10 | `FABRIC_PIPELINE_ID_10` | Generación | Complementos de pago |
 | 11 | `FABRIC_PIPELINE_ID_11` | Generación | Complementos de pago |
-| 12+ | `FABRIC_PIPELINE_ID_12` … | (siguiente libre) | según corresponda |
+| 12 | `FABRIC_PIPELINE_ID_12` | Generación | Facturas |
+| 13 | `FABRIC_PIPELINE_ID_13` | Generación | Facturas |
+| 14+ | `FABRIC_PIPELINE_ID_14` … | (siguiente libre) | según corresponda |
 
 Regla: **no reutilizar números**.
 
@@ -98,7 +100,13 @@ Descripciones:
 
 | # | Título en la UI | Clave interna | Variable `.env` | Pipeline ID (Fabric) |
 |---|---|---|---|---|
-| — | _(dropdown listo; aún sin botones)_ | — | — | — |
+| 12 | Facturación Prueba | `fact_gen_prueba` | `FABRIC_PIPELINE_ID_12` | `826c3f55-840d-4ba6-8cad-c49319458d82` |
+| 13 | Facturación Producción | `fact_gen_prod` | `FABRIC_PIPELINE_ID_13` | `2e7c61e2-5bb7-471d-855a-f0d73cad382f` |
+
+Links Fabric (referencia):
+
+- Prueba: https://app.fabric.microsoft.com/groups/98d2093c-af4d-4e52-8484-32138645b5ce/pipelines/826c3f55-840d-4ba6-8cad-c49319458d82
+- Producción: https://app.fabric.microsoft.com/groups/98d2093c-af4d-4e52-8484-32138645b5ce/pipelines/2e7c61e2-5bb7-471d-855a-f0d73cad382f
 
 ### Complementos de pago
 
@@ -116,7 +124,7 @@ Links Fabric (referencia):
 - Terceros Prueba: https://app.fabric.microsoft.com/groups/98d2093c-af4d-4e52-8484-32138645b5ce/pipelines/15aa2ee1-ded5-43ac-9d2e-5f6f98ddfd34
 - Terceros Producción: https://app.fabric.microsoft.com/groups/98d2093c-af4d-4e52-8484-32138645b5ce/pipelines/a9a1a29b-81e2-411a-9d6f-a8778ad86add
 
-> Los siguientes botones nuevos empiezan en el número libre (`_12`, `_13`, …).
+> Los siguientes botones nuevos empiezan en el número libre (`_14`, `_15`, …).
 
 ---
 
@@ -136,6 +144,10 @@ FABRIC_PIPELINE_ID_5=81a29006-0e8b-4293-b2e5-a8d2ef8c4d17
 FABRIC_PIPELINE_ID_6=9dbdd198-1107-420b-a8d3-4e4849814550
 FABRIC_PIPELINE_ID_7=ff43ee7b-ae79-4543-a8c9-dd7a7ab18844
 
+# --- Generación / Facturas ---
+FABRIC_PIPELINE_ID_12=826c3f55-840d-4ba6-8cad-c49319458d82
+FABRIC_PIPELINE_ID_13=2e7c61e2-5bb7-471d-855a-f0d73cad382f
+
 # --- Generación / Complementos de pago ---
 FABRIC_PIPELINE_ID_8=94649124-70d8-4aa7-977e-8f076dc13717
 FABRIC_PIPELINE_ID_9=573ef5bd-d873-4d8b-bc32-f6aaae130c74
@@ -143,7 +155,7 @@ FABRIC_PIPELINE_ID_10=15aa2ee1-ded5-43ac-9d2e-5f6f98ddfd34
 FABRIC_PIPELINE_ID_11=a9a1a29b-81e2-411a-9d6f-a8778ad86add
 
 # --- Próximos ---
-# FABRIC_PIPELINE_ID_12=...
+# FABRIC_PIPELINE_ID_14=...
 ```
 
 ---

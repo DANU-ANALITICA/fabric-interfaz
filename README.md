@@ -56,8 +56,8 @@ Resumen actual:
 | 9 | Generación | Complementos de pago | Complementos de Pago Generacion Produccion | `FABRIC_PIPELINE_ID_9` | `573ef5bd-d873-4d8b-bc32-f6aaae130c74` |
 | 10 | Generación | Complementos de pago | Complementos de Pago Generacion Terceros Prueba | `FABRIC_PIPELINE_ID_10` | `15aa2ee1-ded5-43ac-9d2e-5f6f98ddfd34` |
 | 11 | Generación | Complementos de pago | Complementos de Pago Generacion Terceros Produccion | `FABRIC_PIPELINE_ID_11` | `a9a1a29b-81e2-411a-9d6f-a8778ad86add` |
-
-**Generación → Facturas:** dropdown listo (sin botones aún).
+| 12 | Generación | Facturas | Facturación Prueba | `FABRIC_PIPELINE_ID_12` | `826c3f55-840d-4ba6-8cad-c49319458d82` |
+| 13 | Generación | Facturas | Facturación Producción | `FABRIC_PIPELINE_ID_13` | `2e7c61e2-5bb7-471d-855a-f0d73cad382f` |
 
 ### Flujo técnico
 

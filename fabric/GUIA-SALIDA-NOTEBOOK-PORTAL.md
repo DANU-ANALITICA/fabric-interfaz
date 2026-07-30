@@ -203,6 +203,8 @@ Lista maestra actualizada: **[MAPEO-PIPELINES.md](../MAPEO-PIPELINES.md)**
 | 9 | Generación | Complementos de pago | Complementos de Pago Generacion Produccion | `573ef5bd-d873-4d8b-bc32-f6aaae130c74` |
 | 10 | Generación | Complementos de pago | Complementos de Pago Generacion Terceros Prueba | `15aa2ee1-ded5-43ac-9d2e-5f6f98ddfd34` |
 | 11 | Generación | Complementos de pago | Complementos de Pago Generacion Terceros Produccion | `a9a1a29b-81e2-411a-9d6f-a8778ad86add` |
+| 12 | Generación | Facturas | Facturación Prueba | `826c3f55-840d-4ba6-8cad-c49319458d82` |
+| 13 | Generación | Facturas | Facturación Producción | `2e7c61e2-5bb7-471d-855a-f0d73cad382f` |
 
 Cada pipeline que deba mostrar resumen en el portal necesita cumplir esta guía en su notebook (propio o el de cierre al final).
 
