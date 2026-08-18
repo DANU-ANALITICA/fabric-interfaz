@@ -902,7 +902,10 @@ export default function PipelineRunner() {
               </h2>
             </div>
 
-            {PIPELINE_GROUPS.map((group) => {
+            {PIPELINE_GROUPS.filter(
+              (group) =>
+                !group.companies || group.companies.includes(section.key)
+            ).map((group) => {
               const pipelines = companyPipelines
                 .filter((pipeline) => pipeline.group === group.key)
                 .sort((a, b) => a.order - b.order);

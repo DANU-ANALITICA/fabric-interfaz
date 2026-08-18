@@ -8,11 +8,11 @@ Cuando agregues pipelines nuevos, actualiza **aquí primero** y luego el código
 ## Cómo funciona (resumen)
 
 2. En la UI hay secciones por empresa: **Suministro** | **Generación** (lado a lado).
-3. Dentro de cada empresa hay dropdowns: **Facturas** y **Complementos de pago**.
+3. Dentro de cada empresa hay dropdowns: **Facturas** y **Complementos de pago**. En **Suministro** también hay **Facturación única suministro**.
 4. Cada botón tiene:
    - un **título** (lo que ve el usuario)
    - una **empresa** (`suministro` / `generacion`)
-   - un **grupo** (`facturas` / `complementos_pago`)
+   - un **grupo** (`facturas` / `complementos_pago` / `facturacion_unica_suministro`)
    - una **clave interna** (`pipelineKey`)
    - una **variable** en `.env` (`FABRIC_PIPELINE_ID_N`)
    - un **Pipeline ID** (GUID de Microsoft Fabric)
@@ -48,7 +48,9 @@ Usamos números corridos (un botón = una variable = un GUID):
 | 11 | `FABRIC_PIPELINE_ID_11` | Generación | Complementos de pago |
 | 12 | `FABRIC_PIPELINE_ID_12` | Generación | Facturas |
 | 13 | `FABRIC_PIPELINE_ID_13` | Generación | Facturas |
-| 14+ | `FABRIC_PIPELINE_ID_14` … | (siguiente libre) | según corresponda |
+| 14 | `FABRIC_PIPELINE_ID_14` | Suministro | Facturación única suministro |
+| 15 | `FABRIC_PIPELINE_ID_15` | Suministro | Facturación única suministro |
+| 16+ | `FABRIC_PIPELINE_ID_16` … | (siguiente libre) | según corresponda |
 
 Regla: **no reutilizar números**.
 
@@ -80,6 +82,18 @@ Links Fabric (referencia):
 - Terceros Prueba: https://app.fabric.microsoft.com/groups/98d2093c-af4d-4e52-8484-32138645b5ce/pipelines/9dbdd198-1107-420b-a8d3-4e4849814550
 - Terceros Producción: https://app.fabric.microsoft.com/groups/98d2093c-af4d-4e52-8484-32138645b5ce/pipelines/ff43ee7b-ae79-4543-a8c9-dd7a7ab18844
 
+### Facturación única suministro
+
+| # | Título en la UI | Clave interna | Variable `.env` | Pipeline ID (Fabric) |
+|---|---|---|---|---|
+| 14 | Prueba | `fact_unica_sum_prueba` | `FABRIC_PIPELINE_ID_14` | `1259c446-22b3-49e0-9217-1bded4cd31c3` |
+| 15 | Producción | `fact_unica_sum_prod` | `FABRIC_PIPELINE_ID_15` | `e3d98b82-7522-4431-bea2-d4bda4d071f6` |
+
+Links Fabric (referencia):
+
+- Prueba: https://app.fabric.microsoft.com/groups/98d2093c-af4d-4e52-8484-32138645b5ce/pipelines/1259c446-22b3-49e0-9217-1bded4cd31c3
+- Producción: https://app.fabric.microsoft.com/groups/98d2093c-af4d-4e52-8484-32138645b5ce/pipelines/e3d98b82-7522-4431-bea2-d4bda4d071f6
+
 Descripciones:
 
 | # | Descripción en la UI |
@@ -91,6 +105,8 @@ Descripciones:
 | 5 | Ejecuta el pipeline de producción de complementos de pago (Suministro). |
 | 6 | Ejecuta el pipeline de prueba de complementos de pago a terceros (Suministro). |
 | 7 | Ejecuta el pipeline de producción de complementos de pago a terceros (Suministro). |
+| 14 | Ejecuta el pipeline de prueba de facturación única (Suministro). |
+| 15 | Ejecuta el pipeline de producción de facturación única (Suministro). |
 
 ---
 
@@ -124,7 +140,7 @@ Links Fabric (referencia):
 - Terceros Prueba: https://app.fabric.microsoft.com/groups/98d2093c-af4d-4e52-8484-32138645b5ce/pipelines/15aa2ee1-ded5-43ac-9d2e-5f6f98ddfd34
 - Terceros Producción: https://app.fabric.microsoft.com/groups/98d2093c-af4d-4e52-8484-32138645b5ce/pipelines/a9a1a29b-81e2-411a-9d6f-a8778ad86add
 
-> Los siguientes botones nuevos empiezan en el número libre (`_14`, `_15`, …).
+> Los siguientes botones nuevos empiezan en el número libre (`_16`, `_17`, …).
 
 ---
 
@@ -144,6 +160,10 @@ FABRIC_PIPELINE_ID_5=81a29006-0e8b-4293-b2e5-a8d2ef8c4d17
 FABRIC_PIPELINE_ID_6=9dbdd198-1107-420b-a8d3-4e4849814550
 FABRIC_PIPELINE_ID_7=ff43ee7b-ae79-4543-a8c9-dd7a7ab18844
 
+# --- Suministro / Facturación única ---
+FABRIC_PIPELINE_ID_14=1259c446-22b3-49e0-9217-1bded4cd31c3
+FABRIC_PIPELINE_ID_15=e3d98b82-7522-4431-bea2-d4bda4d071f6
+
 # --- Generación / Facturas ---
 FABRIC_PIPELINE_ID_12=826c3f55-840d-4ba6-8cad-c49319458d82
 FABRIC_PIPELINE_ID_13=2e7c61e2-5bb7-471d-855a-f0d73cad382f
@@ -155,7 +175,7 @@ FABRIC_PIPELINE_ID_10=15aa2ee1-ded5-43ac-9d2e-5f6f98ddfd34
 FABRIC_PIPELINE_ID_11=a9a1a29b-81e2-411a-9d6f-a8778ad86add
 
 # --- Próximos ---
-# FABRIC_PIPELINE_ID_14=...
+# FABRIC_PIPELINE_ID_16=...
 ```
 
 ---
@@ -166,7 +186,7 @@ FABRIC_PIPELINE_ID_11=a9a1a29b-81e2-411a-9d6f-a8778ad86add
 2. Agregar la variable en `.env` y en `.env.local.example`.
 3. Agregar la definición en `src/lib/fabric-pipelines.ts` (`PIPELINE_DEFINITIONS`) con:
    - `company: "suministro"` o `"generacion"`
-   - `group: "facturas"` o `"complementos_pago"`
+   - `group: "facturas"`, `"complementos_pago"` o `"facturacion_unica_suministro"`
 4. Si la clave interna es nueva, incluirla en el tipo `PipelineKey`.
 5. Reiniciar / recompilar (`npm run build` + `npm start`, o `npm run dev`).
 

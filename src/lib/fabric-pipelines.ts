@@ -18,12 +18,17 @@ export type PipelineKey =
   | "comp_pago_gen_ter_prueba"
   | "comp_pago_gen_ter_prod"
   | "fact_gen_prueba"
-  | "fact_gen_prod";
+  | "fact_gen_prod"
+  | "fact_unica_sum_prueba"
+  | "fact_unica_sum_prod";
 
 export type CompanyKey = "suministro" | "generacion";
 
 /** Agrupa botones dentro de cada empresa (subtítulos / dropdowns en la UI). */
-export type PipelineGroupKey = "facturas" | "complementos_pago";
+export type PipelineGroupKey =
+  | "facturas"
+  | "complementos_pago"
+  | "facturacion_unica_suministro";
 
 export type PipelineEnvVar =
   | "FABRIC_PIPELINE_ID_1"
@@ -38,7 +43,9 @@ export type PipelineEnvVar =
   | "FABRIC_PIPELINE_ID_10"
   | "FABRIC_PIPELINE_ID_11"
   | "FABRIC_PIPELINE_ID_12"
-  | "FABRIC_PIPELINE_ID_13";
+  | "FABRIC_PIPELINE_ID_13"
+  | "FABRIC_PIPELINE_ID_14"
+  | "FABRIC_PIPELINE_ID_15";
 
 export type PipelineDefinition = {
   /** Orden visual dentro de la sección de la empresa (1, 2, 3…). */
@@ -60,9 +67,16 @@ export const COMPANY_SECTIONS: { key: CompanyKey; title: string }[] = [
 export const PIPELINE_GROUPS: {
   key: PipelineGroupKey;
   title: string;
+  /** Si se omite, el dropdown aparece en todas las empresas. */
+  companies?: CompanyKey[];
 }[] = [
   { key: "facturas", title: "Facturas" },
   { key: "complementos_pago", title: "Complementos de pago" },
+  {
+    key: "facturacion_unica_suministro",
+    title: "Facturación única suministro",
+    companies: ["suministro"],
+  },
 ];
 
 /**
@@ -134,6 +148,25 @@ export const PIPELINE_DEFINITIONS: PipelineDefinition[] = [
     title: "Complementos de Pago Suministro Terceros Produccion",
     description: "Ejecuta el pipeline de producción de complementos de pago a terceros (Suministro).",
     envVar: "FABRIC_PIPELINE_ID_7",
+  },
+  // --- Suministro / Facturación única ---
+  {
+    order: 14,
+    key: "fact_unica_sum_prueba",
+    company: "suministro",
+    group: "facturacion_unica_suministro",
+    title: "Prueba",
+    description: "Ejecuta el pipeline de prueba de facturación única (Suministro).",
+    envVar: "FABRIC_PIPELINE_ID_14",
+  },
+  {
+    order: 15,
+    key: "fact_unica_sum_prod",
+    company: "suministro",
+    group: "facturacion_unica_suministro",
+    title: "Producción",
+    description: "Ejecuta el pipeline de producción de facturación única (Suministro).",
+    envVar: "FABRIC_PIPELINE_ID_15",
   },
   // --- Generación / Facturas ---
   {
