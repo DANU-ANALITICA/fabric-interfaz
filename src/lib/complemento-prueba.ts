@@ -116,7 +116,13 @@ type NotebookJob = {
   status?: string;
   failureReason?: { message?: string } | string | null;
   exitValue?: string;
+  properties?: { exitValue?: string } | null;
 };
+
+/** El endpoint beta de notebooks devuelve el exitValue dentro de `properties`. */
+function jobExitValue(job: NotebookJob | null) {
+  return job?.exitValue || job?.properties?.exitValue || null;
+}
 
 export async function readComplementoJob(
   jobId: string,
@@ -139,12 +145,15 @@ export async function readComplementoJob(
     `https://api.fabric.microsoft.com/v1/workspaces/${workspaceId}/notebooks/${notebookId}/jobs/execute/instances/${jobId}?beta=true`,
   ];
 
+  // Solo el endpoint beta trae el exitValue; el primero se usa para el estado.
+  // Se consultan ambos mientras no aparezca el exitValue.
   let job: NotebookJob | null = null;
   for (const url of urls) {
     const response = await fetch(url, { headers });
     if (!response.ok) continue;
-    job = (await response.json()) as NotebookJob;
-    if (job.status || job.exitValue) break;
+    const current = (await response.json()) as NotebookJob;
+    job = { ...current, exitValue: jobExitValue(current) ?? jobExitValue(job) ?? undefined };
+    if (job.exitValue) break;
   }
 
   if (!job) {

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from "@/lib/prisma";
 import { getFabricToken } from "@/lib/fabric-auth";
-import { fetchPipelineNotebookOutput } from "@/lib/fabric-pipeline-output";
+import { fetchPipelineNotebookOutput, parseFabricUtc } from "@/lib/fabric-pipeline-output";
 import { resolvePipelineId, isPipelineKey } from "@/lib/fabric-pipelines";
 
 export async function GET(request: Request) {
@@ -106,7 +106,7 @@ export async function GET(request: Request) {
         {
           windowStart,
           windowEnd: windowEnd
-            ? new Date(new Date(windowEnd).getTime() + 30 * 60 * 1000).toISOString()
+            ? new Date(parseFabricUtc(windowEnd) + 30 * 60 * 1000).toISOString()
             : undefined,
           activityName,
           notebookItemId,

@@ -184,6 +184,7 @@ export default function FabricViewExplorer() {
   const [envioModo, setEnvioModo] = useState<EnvioModo>("prueba");
   const [pruebaEstado, setPruebaEstado] = useState<string | null>(null);
   const [pruebaMensaje, setPruebaMensaje] = useState<string | null>(null);
+  const [pruebaResumen, setPruebaResumen] = useState<ResumenNotebook | null>(null);
   const [ajustes, setAjustes] = useState<Record<number, AjusteFila>>({});
   const requestId = useRef(0);
 
@@ -366,24 +367,14 @@ export default function FabricViewExplorer() {
         if (cancelled) return;
         if (!response.ok) throw new Error(data.error || "No se pudo consultar el notebook.");
         setPruebaEstado(data.status ?? null);
-        const resumen = data.resumen as
-          | {
-              timbrados?: number;
-              omitidos?: number;
-              errores?: number;
-              clientes?: { mensaje?: string; cliente?: string }[];
-            }
-          | null;
+        const resumen = data.resumen as ResumenNotebook | null;
         if (resumen && typeof resumen === "object") {
-          const detalle = Array.isArray(resumen.clientes)
-            ? resumen.clientes
-                .map((item) => item.mensaje || item.cliente)
-                .filter(Boolean)
-                .join(" ")
-            : "";
+          setPruebaResumen(resumen);
           setPruebaMensaje(
-            `Procesados ${resumen.timbrados ?? 0}, omitidos ${resumen.omitidos ?? 0}, errores ${resumen.errores ?? 0}. ${detalle}`.trim()
+            `Total ${resumen.total ?? resumen.clientes?.length ?? 0} · procesados ${resumen.timbrados ?? 0} · omitidos ${resumen.omitidos ?? 0} · errores ${resumen.errores ?? 0}.`
           );
+        } else if (data.status === "Completed") {
+          setPruebaMensaje("El notebook terminó, pero Fabric no devolvió el resultado (exitValue).");
         } else if (data.failureReason) {
           setPruebaMensaje(String(data.failureReason));
         }
@@ -420,6 +411,7 @@ export default function FabricViewExplorer() {
     setEnvioModo(modo);
     setPruebaEstado("InProgress");
     setPruebaJobId(null);
+    setPruebaResumen(null);
     setPruebaDestino(destinoEnvio);
     setPruebaMensaje(
       modo === "produccion"
@@ -461,6 +453,7 @@ export default function FabricViewExplorer() {
     setPruebaDestino(null);
     setPruebaEstado(null);
     setPruebaMensaje(null);
+    setPruebaResumen(null);
     setAjustes({});
     setSelected([]);
     setLoadingRows(false);
@@ -826,6 +819,7 @@ export default function FabricViewExplorer() {
             {pruebaJobId ? ` Job ${pruebaJobId}.` : ""}
           </p>
         ) : null}
+        {pruebaResumen ? <ResumenClientesTable resumen={pruebaResumen} /> : null}
         <pre
           style={{
             margin: 0,
@@ -970,3 +964,109 @@ const bodyCell: CSSProperties = {
   whiteSpace: "nowrap",
   color: "var(--color-text-primary)",
 };
+
+type ResumenNotebook = {
+  total?: number;
+  timbrados?: number;
+  omitidos?: number;
+  errores?: number;
+  clientes?: {
+    cliente?: string;
+    rfc?: string;
+    rpu?: string;
+    subtotal?: number | string;
+    estado?: string;
+    mensaje?: string;
+  }[];
+};
+
+const ESTADO_COLOR: Record<string, string> = {
+  procesado: "var(--color-primary-green)",
+  timbrado: "var(--color-primary-green)",
+  omitido: "var(--color-warning)",
+  error: "var(--color-error)",
+};
+
+function formatMonto(value: number | string | undefined) {
+  if (value === undefined || value === null || value === "") return "-";
+  const num = typeof value === "number" ? value : Number(value);
+  if (Number.isNaN(num)) return String(value);
+  return num.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function ResumenClientesTable({ resumen }: { resumen: ResumenNotebook }) {
+  const clientes = Array.isArray(resumen.clientes) ? resumen.clientes : [];
+  if (clientes.length === 0) {
+    return (
+      <p style={{ margin: "0 0 12px", color: "var(--color-text-secondary)" }}>
+        El notebook terminó sin clientes por procesar.
+      </p>
+    );
+  }
+
+  const th: CSSProperties = {
+    padding: "10px 12px",
+    color: "var(--color-primary-green)",
+    fontWeight: 700,
+    fontSize: "0.78rem",
+    textTransform: "uppercase",
+    letterSpacing: "0.04em",
+    whiteSpace: "nowrap",
+  };
+  const td: CSSProperties = {
+    padding: "10px 12px",
+    fontSize: "0.88rem",
+    color: "var(--color-text-primary)",
+    verticalAlign: "top",
+  };
+
+  return (
+    <div
+      style={{
+        marginBottom: "12px",
+        border: "1px solid var(--color-border)",
+        borderRadius: "var(--radius-md)",
+        overflow: "auto",
+        maxHeight: "420px",
+      }}
+    >
+      <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+        <thead>
+          <tr
+            style={{
+              borderBottom: "2px solid var(--color-border)",
+              backgroundColor: "var(--color-bg-surface, #fff)",
+              position: "sticky",
+              top: 0,
+            }}
+          >
+            <th style={th}>Cliente</th>
+            <th style={th}>RFC</th>
+            <th style={th}>RPU</th>
+            <th style={{ ...th, textAlign: "right" }}>Subtotal</th>
+            <th style={th}>Estado</th>
+            <th style={th}>Mensaje</th>
+          </tr>
+        </thead>
+        <tbody>
+          {clientes.map((row, index) => {
+            const estado = (row.estado ?? "").toLowerCase();
+            return (
+              <tr
+                key={`${row.rfc ?? row.cliente ?? "fila"}-${index}`}
+                style={{ borderBottom: index === clientes.length - 1 ? "none" : "1px solid var(--color-border)" }}
+              >
+                <td style={td}>{row.cliente || "-"}</td>
+                <td style={{ ...td, fontFamily: "monospace", fontSize: "0.84rem" }}>{row.rfc || "-"}</td>
+                <td style={td}>{row.rpu || "-"}</td>
+                <td style={{ ...td, textAlign: "right", fontWeight: 600 }}>{formatMonto(row.subtotal)}</td>
+                <td style={{ ...td, fontWeight: 600, color: ESTADO_COLOR[estado] ?? td.color }}>{row.estado || "-"}</td>
+                <td style={{ ...td, whiteSpace: "pre-wrap", minWidth: "260px" }}>{row.mensaje || "-"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

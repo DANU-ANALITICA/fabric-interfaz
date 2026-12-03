@@ -72,7 +72,7 @@ function ClientesTable({
   if (clientes.length === 0) {
     return (
       <p style={{ margin: 0, fontSize: "0.9rem", color: "var(--color-text-secondary)" }}>
-        No se encontraron clientes en el resultado del pipeline.
+        El pipeline terminó sin clientes por procesar (total: 0).
       </p>
     );
   }
@@ -516,7 +516,7 @@ function PipelineCard({
             if (data.pipelineOutput) {
               setClientes(data.pipelineOutput.clientes);
               setTotal(data.pipelineOutput.total);
-              setActivityName(data.pipelineOutput.activityName ?? null);
+              setActivityName(data.pipelineOutput.activityName ?? "Notebook");
               setOutputError(null);
             } else if (data.pipelineOutputError) {
               setOutputError(data.pipelineOutputError);
@@ -753,7 +753,7 @@ function PipelineCard({
           </p>
         )}
 
-        {status === "Completed" && clientes.length > 0 && (
+        {status === "Completed" && (clientes.length > 0 || (activityName && !outputError)) && (
           <ClientesTable
             clientes={clientes}
             total={total}

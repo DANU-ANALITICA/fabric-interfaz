@@ -126,10 +126,11 @@ function parseExitPayload(exitValue: string): PipelineNotebookResult | null {
       clientes?: ClienteResumen[];
     };
 
-    const clientes = Array.isArray(parsed.clientes)
-      ? normalizeClientes(parsed.clientes)
-      : [];
-    if (clientes.length === 0 && !parsed.total) return null;
+    if (!parsed || typeof parsed !== "object") return null;
+    const hasClientes = Array.isArray(parsed.clientes);
+    const clientes = hasClientes ? normalizeClientes(parsed.clientes!) : [];
+    // total = 0 con clientes = [] es una respuesta válida ("no había nada que procesar").
+    if (!hasClientes && typeof parsed.total !== "number") return null;
 
     return {
       total: parsed.total ?? clientes.length,
@@ -165,7 +166,12 @@ function pickNotebookActivity(
       const match = notebooks.find((a) => a.activityName === preferredName);
       if (match) return match;
     }
-    return notebooks[notebooks.length - 1] ?? null;
+    // Algunos pipelines tienen varios notebooks (p. ej. RFOP + interfaz) y solo
+    // uno hace notebook.exit: preferir el que trae exitValue. La API devuelve
+    // las actividades de más reciente a más antigua.
+    return (
+      notebooks.find((a) => extractExitValue(a.output)) ?? notebooks[0] ?? null
+    );
   }
 
   const withExit = activities.filter(
@@ -174,13 +180,22 @@ function pickNotebookActivity(
   return withExit[withExit.length - 1] ?? null;
 }
 
+/**
+ * Fabric devuelve fechas UTC sin "Z" (p. ej. "2026-12-02T15:09:11.73").
+ * new Date() las interpretaría como hora local y desfasaría la ventana.
+ */
+export function parseFabricUtc(value: string): number {
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/i.test(value.trim());
+  return new Date(hasZone ? value : `${value.trim()}Z`).getTime();
+}
+
 function buildTimeWindow(
   windowStart?: string,
   windowEnd?: string
 ): { after: string; before: string; startMs: number; endMs: number } {
-  const endMs = windowEnd ? new Date(windowEnd).getTime() : Date.now();
+  const endMs = windowEnd ? parseFabricUtc(windowEnd) : Date.now();
   const startMs = windowStart
-    ? new Date(windowStart).getTime()
+    ? parseFabricUtc(windowStart)
     : endMs - 24 * 60 * 60 * 1000;
 
   return {
@@ -379,7 +394,7 @@ async function fetchExitValueFromRecentNotebookJobs(
   const recentCutoff = Date.now() - 20 * 60 * 1000;
   const inPipelineWindow = (job: NotebookJobInstance) => {
     if (!job.startTimeUtc) return false;
-    const started = new Date(job.startTimeUtc).getTime();
+    const started = parseFabricUtc(job.startTimeUtc);
     return (
       started >= window.startMs - 2 * 60 * 1000 &&
       started <= window.endMs + 5 * 60 * 1000
@@ -392,20 +407,20 @@ async function fetchExitValueFromRecentNotebookJobs(
     .filter(inPipelineWindow)
     .sort(
       (a, b) =>
-        new Date(b.startTimeUtc ?? 0).getTime() -
-        new Date(a.startTimeUtc ?? 0).getTime()
+        (b.startTimeUtc ? parseFabricUtc(b.startTimeUtc) : 0) -
+        (a.startTimeUtc ? parseFabricUtc(a.startTimeUtc) : 0)
     );
 
   const fallbackJobs = instances
     .filter((job) => isSuccessStatus(job.status))
     .filter((job) => {
       if (!job.startTimeUtc) return true;
-      return new Date(job.startTimeUtc).getTime() >= recentCutoff;
+      return parseFabricUtc(job.startTimeUtc) >= recentCutoff;
     })
     .sort(
       (a, b) =>
-        new Date(b.startTimeUtc ?? 0).getTime() -
-        new Date(a.startTimeUtc ?? 0).getTime()
+        (b.startTimeUtc ? parseFabricUtc(b.startTimeUtc) : 0) -
+        (a.startTimeUtc ? parseFabricUtc(a.startTimeUtc) : 0)
     );
 
   const candidates = [...pipelineJobs, ...fallbackJobs].filter(
