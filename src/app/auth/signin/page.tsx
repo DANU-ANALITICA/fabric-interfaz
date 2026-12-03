@@ -83,27 +83,11 @@ export default function SignInPage() {
       }}>
         {/* Brand Header */}
         <div style={{ textAlign: "center", marginBottom: "8px" }}>
-          <div style={{ 
-            display: "inline-flex", 
-            backgroundColor: "var(--color-primary-green)", 
-            color: "#ffffff", 
-            padding: "8px 16px", 
-            borderRadius: "8px",
-            fontSize: "1.5rem",
-            fontWeight: 900,
-            marginBottom: "16px",
-            boxShadow: "0 4px 12px rgba(14, 110, 56, 0.15)"
-          }}>
-            S
-          </div>
-          <h2 style={{ 
-            fontSize: "1.5rem", 
-            fontWeight: 800, 
-            color: "var(--color-primary-green)",
-            margin: "0 0 6px 0"
-          }}>
-            Saturnia Portal
-          </h2>
+          <img
+            src="/saturnia-logo.png"
+            alt="Saturnia"
+            style={{ height: "58px", width: "auto", display: "block", margin: "0 auto 16px" }}
+          />
           <p style={{ 
             color: "var(--color-text-secondary)", 
             fontSize: "0.9rem",

@@ -49,3 +49,8 @@ next-env.d.ts
 
 # archives
 *.zip
+
+# notebooks, scripts locales y config del editor (no subir)
+*.ipynb
+*.bat
+.vscode/
